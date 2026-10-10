@@ -1,0 +1,60 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+# Env / secrets — NEVER commit real credentials
+.env
+.env.*
+!.env.example
+tools/deploy/sshgo.py
+
+# Local build, replica, and generated output
+_stage/
+_replica/
+_deploy.tar.gz
+Temp/
+__pycache__/
+graphify-out/
+graphify-update.log
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Documents stay on this machine. Do not publish them.
+/Docs/
+/memory/
+/outputs/
+/AGENTS.md
+/CLAUDE.md
+/.claude/
+/cities_usa_database_updated.csv
+/reg.html
+*.md
+!/README.md
+*.docx
+*.xlsx
+*.pdf
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,0 +1,206 @@
+{
+  "alabama": {
+    "cityCount": 137,
+    "listingCount": 521
+  },
+  "alaska": {
+    "cityCount": 3,
+    "listingCount": 9
+  },
+  "arizona": {
+    "cityCount": 20,
+    "listingCount": 133
+  },
+  "arkansas": {
+    "cityCount": 30,
+    "listingCount": 54
+  },
+  "california": {
+    "cityCount": 130,
+    "listingCount": 421
+  },
+  "colorado": {
+    "cityCount": 33,
+    "listingCount": 150
+  },
+  "connecticut": {
+    "cityCount": 44,
+    "listingCount": 71
+  },
+  "delaware": {
+    "cityCount": 12,
+    "listingCount": 59
+  },
+  "district-of-columbia": {
+    "cityCount": 1,
+    "listingCount": 17
+  },
+  "florida": {
+    "cityCount": 83,
+    "listingCount": 271
+  },
+  "georgia": {
+    "cityCount": 60,
+    "listingCount": 165
+  },
+  "hawaii": {
+    "cityCount": 8,
+    "listingCount": 19
+  },
+  "idaho": {
+    "cityCount": 9,
+    "listingCount": 16
+  },
+  "illinois": {
+    "cityCount": 36,
+    "listingCount": 59
+  },
+  "indiana": {
+    "cityCount": 20,
+    "listingCount": 47
+  },
+  "iowa": {
+    "cityCount": 23,
+    "listingCount": 38
+  },
+  "kansas": {
+    "cityCount": 26,
+    "listingCount": 56
+  },
+  "kentucky": {
+    "cityCount": 19,
+    "listingCount": 35
+  },
+  "louisiana": {
+    "cityCount": 25,
+    "listingCount": 44
+  },
+  "maine": {
+    "cityCount": 17,
+    "listingCount": 21
+  },
+  "maryland": {
+    "cityCount": 42,
+    "listingCount": 72
+  },
+  "massachusetts": {
+    "cityCount": 45,
+    "listingCount": 67
+  },
+  "michigan": {
+    "cityCount": 62,
+    "listingCount": 84
+  },
+  "minnesota": {
+    "cityCount": 51,
+    "listingCount": 99
+  },
+  "mississippi": {
+    "cityCount": 48,
+    "listingCount": 95
+  },
+  "missouri": {
+    "cityCount": 55,
+    "listingCount": 120
+  },
+  "montana": {
+    "cityCount": 15,
+    "listingCount": 41
+  },
+  "nebraska": {
+    "cityCount": 28,
+    "listingCount": 106
+  },
+  "nevada": {
+    "cityCount": 17,
+    "listingCount": 103
+  },
+  "new-hampshire": {
+    "cityCount": 37,
+    "listingCount": 55
+  },
+  "new-jersey": {
+    "cityCount": 42,
+    "listingCount": 46
+  },
+  "new-mexico": {
+    "cityCount": 8,
+    "listingCount": 44
+  },
+  "new-york": {
+    "cityCount": 32,
+    "listingCount": 56
+  },
+  "north-carolina": {
+    "cityCount": 51,
+    "listingCount": 111
+  },
+  "north-dakota": {
+    "cityCount": 18,
+    "listingCount": 35
+  },
+  "ohio": {
+    "cityCount": 31,
+    "listingCount": 49
+  },
+  "oklahoma": {
+    "cityCount": 23,
+    "listingCount": 41
+  },
+  "oregon": {
+    "cityCount": 25,
+    "listingCount": 54
+  },
+  "pennsylvania": {
+    "cityCount": 33,
+    "listingCount": 53
+  },
+  "rhode-island": {
+    "cityCount": 12,
+    "listingCount": 20
+  },
+  "south-carolina": {
+    "cityCount": 45,
+    "listingCount": 72
+  },
+  "south-dakota": {
+    "cityCount": 22,
+    "listingCount": 59
+  },
+  "tennessee": {
+    "cityCount": 41,
+    "listingCount": 80
+  },
+  "texas": {
+    "cityCount": 82,
+    "listingCount": 281
+  },
+  "utah": {
+    "cityCount": 38,
+    "listingCount": 74
+  },
+  "vermont": {
+    "cityCount": 19,
+    "listingCount": 28
+  },
+  "virginia": {
+    "cityCount": 33,
+    "listingCount": 92
+  },
+  "washington": {
+    "cityCount": 35,
+    "listingCount": 53
+  },
+  "west-virginia": {
+    "cityCount": 12,
+    "listingCount": 18
+  },
+  "wisconsin": {
+    "cityCount": 37,
+    "listingCount": 56
+  },
+  "wyoming": {
+    "cityCount": 25,
+    "listingCount": 63
+  }
+}
