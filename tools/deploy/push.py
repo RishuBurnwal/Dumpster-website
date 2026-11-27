@@ -67,7 +67,7 @@ def run(c, cmd, timeout=180):
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=25,
+c.connect(SSH_HOST, SSH_PORT, SSH_USER, SSH_PASS, timeout=25,
           allow_agent=False, look_for_keys=False)
 print("SSH connected")
 

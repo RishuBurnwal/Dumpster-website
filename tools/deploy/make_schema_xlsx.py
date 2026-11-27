@@ -24,7 +24,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HOST = os.environ["SSH_HOST"]
 PORT = int(os.environ.get("SSH_PORT", "22"))
 USER = os.environ["SSH_USER"]
-PWD = os.environ["SSH_PASS"]
+AUTH = os.environ["SSH_PASS"]
 DB = "msscjqwszv"
 
 PROJECT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -41,7 +41,7 @@ DB_USER, DB_PASS = env["DB_USER"], env["DB_PASS"]
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect(HOST, port=PORT, username=USER, password=PWD, timeout=40,
+c.connect(HOST, PORT, USER, AUTH, timeout=40,
           allow_agent=False, look_for_keys=False)
 
 

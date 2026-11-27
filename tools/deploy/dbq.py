@@ -24,7 +24,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HOST = os.environ["SSH_HOST"]
 PORT = int(os.environ.get("SSH_PORT", "22"))
 USER = os.environ["SSH_USER"]
-PWD = os.environ["SSH_PASS"]
+AUTH = os.environ["SSH_PASS"]
 SLOT = "/home/1319127.cloudwaysapps.com/msscjqwszv"
 
 # Runs on the host: loads the app .env, then executes the SQL file given as argv[1].
@@ -82,7 +82,7 @@ def main() -> int:
 
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, port=PORT, username=USER, password=PWD, timeout=25,
+    c.connect(HOST, PORT, USER, AUTH, timeout=25,
               allow_agent=False, look_for_keys=False)
 
     # SFTP is disabled on this host, so both files are written with a quoted here-doc. The marker

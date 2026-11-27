@@ -26,7 +26,7 @@ BUNDLE = "/home/1319127.cloudwaysapps.com/msscjqwszv/public_html/server/_ssr/ssr
 def main() -> int:
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=30)
+    c.connect(SSH_HOST, SSH_PORT, SSH_USER, SSH_PASS, timeout=30)
 
     def run(cmd: str) -> tuple[str, str]:
         _i, o, e = c.exec_command(cmd, timeout=60)

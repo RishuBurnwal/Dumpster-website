@@ -27,7 +27,7 @@ DEST = REPLICA / "public_html"
 HOST = os.environ["SSH_HOST"]
 PORT = int(os.environ.get("SSH_PORT", "22"))
 USER = os.environ["SSH_USER"]
-PWD = os.environ["SSH_PASS"]
+AUTH = os.environ["SSH_PASS"]
 URL = "phpstack-1319127-6601440.cloudwaysapps.com"
 
 print("=== 1) give the replica a real local key so it can boot ===")
@@ -89,7 +89,7 @@ print("\n=== 4) fetch the SAME pages from the LIVE server ===")
 live_pages = {}
 nc = paramiko.SSHClient()
 nc.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-nc.connect(HOST, port=PORT, username=USER, password=PWD, timeout=25, allow_agent=False, look_for_keys=False)
+nc.connect(HOST, PORT, USER, AUTH, timeout=25, allow_agent=False, look_for_keys=False)
 for path in ("/", "/about", "/how-it-works", "/dumpster-rental", "/api/v1/auth/me"):
     _, so, _ = nc.exec_command(
         f"curl -s -o /tmp/_c -w '%{{http_code}}' --max-time 40 'https://{URL}{path}' && echo "

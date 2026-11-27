@@ -38,7 +38,7 @@ def main() -> int:
 
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=30)
+    client.connect(SSH_HOST, SSH_PORT, SSH_USER, SSH_PASS, timeout=30)
 
     def run(cmd: str) -> str:
         _in, out, err = client.exec_command(cmd, timeout=60)
