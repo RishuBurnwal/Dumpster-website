@@ -38,7 +38,7 @@ function Page() {
             provider's quote or your city's rules.
           </p>
         }
-        image="/assets/images/dumpster-residential.jpg"
+        image="/assets/images/dumpster-residential.jpg?v=3"
         alt="Roll-off dumpster parked beside a house during a cleanout"
       />
 

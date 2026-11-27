@@ -3,7 +3,7 @@
 The layout in the tarball is what public_html/ should end up looking like:
   public_html/
     assets/...      <- copy of public/assets, so nginx finds /assets/... at the DOCROOT
-    favicon.ico     <- copy of public/favicon.ico
+    favicon.ico     <- copy of public/favicon.ico, favicon-192.png, apple-touch-icon.png
     robots.txt      <- copy of public/robots.txt
     public/...      <- kept intact, because the Node bundle resolves "../public/..." from server/
     server/...      <- the Node SSR server (index.mjs)
@@ -145,12 +145,17 @@ subprocess.run(["xcopy", str(ART / "server"), str(staging / "server"), "/E", "/I
 
 # The docroot-level mirror. tarfile cannot create hardlinks across a tarball boundary anyway, so
 # these are plain copies in the tarball; push.py hardlinks them into place on the server.
-staging_assets = staging / "assets"
-staging_assets.mkdir()
-for item in (ART / "public" / "assets").iterdir():
-    if item.is_file():
-        shutil.copy2(item, staging_assets / item.name)
-for name in ("favicon.ico", "robots.txt"):
+def copy_tree(src: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    for item in src.iterdir():
+        target = dest / item.name
+        if item.is_dir():
+            copy_tree(item, target)
+        elif item.is_file():
+            shutil.copy2(item, target)
+
+copy_tree(ART / "public" / "assets", staging / "assets")
+for name in ("favicon.ico", "favicon-192.png", "apple-touch-icon.png", "robots.txt"):
     src = ART / "public" / name
     if src.is_file():
         shutil.copy2(src, staging / name)

@@ -32,7 +32,7 @@ function Page() {
             the listed provider. We are a request service, not the rental company.
           </p>
         }
-        image="/assets/images/dumpster-construction.jpg"
+        image="/assets/images/dumpster-construction.jpg?v=3"
         alt="Roll-off dumpster loaded on a truck at a job site"
       />
       <section className="section-space">

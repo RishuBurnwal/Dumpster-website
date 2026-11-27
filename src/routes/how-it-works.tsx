@@ -49,7 +49,7 @@ function Page() {
           </div>
           <div className="mt-16 space-y-14 sm:space-y-16">
             <ImageSplit
-              image="/assets/images/dumpster-delivery.jpg"
+              image="/assets/images/dumpster-delivery.jpg?v=3"
               alt="A roll-off dumpster being delivered to a property"
               eyebrow="On site"
               title="The container comes to you"
@@ -57,7 +57,7 @@ function Page() {
             />
             <ImageSplit
               flip
-              image="/assets/images/dumpster-hauler.jpg"
+              image="/assets/images/dumpster-hauler.jpg?v=3"
               alt="A skip loader truck collecting a full container"
               eyebrow="Collection"
               title="Collection is arranged with your provider"

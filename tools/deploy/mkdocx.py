@@ -141,7 +141,7 @@ table(
 
 # ==========================================================================
 h("2. Scope rules — which folder may be touched", 1)
-p("This is the single most important constraint. The host at 159.65.189.175 runs several live "
+p("This is the single most important constraint. The host at your-server-host runs several live "
   "customer websites. Three of them are production sites that have nothing to do with this project.")
 
 h("2.1 The only folder you may write to", 2)
@@ -177,9 +177,9 @@ h("3.1 SSH", 2)
 table(
     ["Item", "Value"],
     [
-        ("Host", "159.65.189.175"),
+        ("Host", "(set via SSH_HOST)"),
         ("Port", "22"),
-        ("User", "master_kjmukkqwmx"),
+        ("User", "(set via SSH_USER)"),
         ("Shell", "/bin/bash"),
     ],
     widths=[120, 350],
@@ -534,7 +534,7 @@ h("11.1 Reaching the database from a development machine", 2)
 p("Port 3306 is closed to the outside by the Cloudways firewall, so it is not directly dialable. Use "
   "one of these two routes.")
 p("Run the application on the server (which it already does), or open an SSH tunnel:")
-code("ssh -N -L 3306:127.0.0.1:3306 master_kjmukkqwmx@159.65.189.175")
+code("ssh -N -L 3306:127.0.0.1:3306 your-ssh-user@your-server-host")
 p("Then set DB_HOST=127.0.0.1 in the local .env.")
 p("Note the engine is MariaDB, not MySQL 8.4. Backend code must stay MariaDB-compatible. Port 3306 on "
   "the host itself was confirmed open on loopback.", italic=True)

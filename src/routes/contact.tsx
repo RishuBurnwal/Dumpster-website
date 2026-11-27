@@ -34,7 +34,7 @@ function Page() {
             in. For a dumpster quote itself, the request form is faster.
           </p>
         }
-        image="/assets/images/dumpster-delivery.jpg"
+        image="/assets/images/dumpster-delivery.jpg?v=3"
         alt="White roll-off truck delivering a dumpster"
       />
 

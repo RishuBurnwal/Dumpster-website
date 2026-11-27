@@ -5,16 +5,18 @@ import { GUIDE_PAGES } from "@/lib/site-data";
 import { PlaceDirectoryTools } from "@/components/site/directory-search-bar";
 import { PlaceMap } from "@/components/site/place-map";
 import { SearchResults } from "@/components/site/search-results";
-import { SiteCrumbs, ZipSizeSplit } from "@/components/site/page-guide";
+import { SiteCrumbs } from "@/components/site/page-guide";
 import { useDirectorySearch } from "@/lib/directory";
 import { loadCityLocation } from "@/lib/directory.server";
 import { asZipcode, filterChips } from "@/lib/place-path";
+import { rememberSearch } from "@/lib/zip-memory";
 
 export const Route = createFileRoute("/dumpster-rental/$state/$city")({
   validateSearch: (search: Record<string, unknown>): { zipcode?: number } => {
     const zipcode = asZipcode(search["zipcode"]);
     return zipcode ? { zipcode: Number(zipcode) } : {};
   },
+  loaderDeps: ({ search }) => ({ zipcode: search.zipcode ?? 0 }),
   loader: async ({ params, location }) => {
     const zipcode = asZipcode((location.search as { zipcode?: string }).zipcode);
     const data = await loadCityLocation({
@@ -74,8 +76,8 @@ function Page() {
   const clearZip = data.zipcode ? `/dumpster-rental/${data.state.slug}/${data.city.slug}` : "";
   return (
     <>
-      <section className="border-b bg-secondary pt-8">
-        <div className="site-container px-6 pb-4 sm:px-8 lg:px-10">
+      <section className="border-b bg-card py-3">
+        <div className="site-container">
           <SiteCrumbs
             items={[
               { href: "/", label: "Home" },
@@ -85,20 +87,24 @@ function Page() {
             ]}
           />
         </div>
-        <ZipSizeSplit
-          heading="h1"
-          searchId="city-search"
-          initialText={box}
-          eyebrow={`${data.city.name}, ${data.state.code}`}
-          title={
-            data.zipcode
-              ? `Providers near ${data.zipcode}`
-              : `Dumpster requests in ${data.city.name}`
-          }
-          copy="Enter a ZIP to keep that filter in the URL, then request a quote for the size you need."
-        />
       </section>
-      <section className="section-space">
+      <section className="border-b bg-card">
+        <div className="site-container px-6 py-6 sm:px-8 lg:px-10">
+          <p className="mb-3 inline-flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
+            <span className="gold-dash" aria-hidden="true" />
+            {data.city.name}, {data.state.code}
+          </p>
+          <h1 className="font-display text-3xl font-semibold leading-tight break-words sm:text-4xl">
+            {data.zipcode
+              ? `Providers near ${data.zipcode}`
+              : `Dumpster requests in ${data.city.name}`}
+          </h1>
+          <p className="mt-4 max-w-xl text-muted-foreground">
+            Enter a ZIP to keep that filter in the URL, then request a quote for the size you need.
+          </p>
+        </div>
+      </section>
+      <section className="bg-card pt-5 pb-10 sm:pt-6 sm:pb-12">
         <DirectorySplit
           sidebarFirst
           sidebar={
@@ -160,6 +166,7 @@ function Page() {
                   <a
                     href={`/dumpster-rental/${data.state.slug}/${city.slug}`}
                     className="flex items-center justify-between rounded-sm border bg-card p-4 hover:border-primary"
+                    onClick={() => rememberSearch(`${city.name}, ${data.state.name}`)}
                   >
                     <span>
                       <span className="block font-extrabold">{city.name}</span>

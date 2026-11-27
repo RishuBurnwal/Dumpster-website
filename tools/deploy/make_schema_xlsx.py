@@ -21,7 +21,10 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-HOST, PORT, USER, PWD = "159.65.189.175", 22, "master_kjmukkqwmx", os.environ["SSH_PASS"]
+HOST = os.environ["SSH_HOST"]
+PORT = int(os.environ.get("SSH_PORT", "22"))
+USER = os.environ["SSH_USER"]
+PWD = os.environ["SSH_PASS"]
 DB = "msscjqwszv"
 
 PROJECT = pathlib.Path(__file__).resolve().parent.parent.parent

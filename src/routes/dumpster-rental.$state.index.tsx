@@ -5,11 +5,12 @@ import { DirectorySplit, QuoteBand, SizePreviewCard } from "@/components/site/pr
 import { PlaceDirectoryTools } from "@/components/site/directory-search-bar";
 import { PlaceMap } from "@/components/site/place-map";
 import { SearchResults } from "@/components/site/search-results";
-import { SiteCrumbs, ZipSizeSplit } from "@/components/site/page-guide";
+import { SiteCrumbs } from "@/components/site/page-guide";
 import { useDirectorySearch } from "@/lib/directory";
 import { loadStateLocation } from "@/lib/directory.server";
 import { filterChips } from "@/lib/place-path";
 import { SIZE_PAGES } from "@/lib/site-data";
+import { rememberSearch } from "@/lib/zip-memory";
 
 export const Route = createFileRoute("/dumpster-rental/$state/")({
   loader: async ({ params }) => {
@@ -48,8 +49,8 @@ function Page() {
   const chips = filterChips({ stateName: state.name, stateSlug: state.slug });
   return (
     <>
-      <section className="border-b bg-secondary pt-8">
-        <div className="site-container px-6 pb-4 sm:px-8 lg:px-10">
+      <section className="border-b bg-card py-3">
+        <div className="site-container">
           <SiteCrumbs
             items={[
               { href: "/", label: "Home" },
@@ -58,16 +59,23 @@ function Page() {
             ]}
           />
         </div>
-        <ZipSizeSplit
-          heading="h1"
-          searchId="state-search"
-          initialText={state.name}
-          eyebrow={state.name}
-          title={`Dumpster requests in ${state.name}`}
-          copy={`Search a ${state.name} ZIP or city to open listed providers, then pick a size and send a quote request.`}
-        />
       </section>
-      <section className="section-space">
+      <section className="border-b bg-card">
+        <div className="site-container px-6 py-6 sm:px-8 lg:px-10">
+          <p className="mb-3 inline-flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
+            <span className="gold-dash" aria-hidden="true" />
+            {state.name}
+          </p>
+          <h1 className="font-display text-3xl font-semibold leading-tight break-words sm:text-4xl">
+            Dumpster requests in {state.name}
+          </h1>
+          <p className="mt-4 max-w-xl text-muted-foreground">
+            Search a {state.name} ZIP or city to open listed providers, then pick a size and send a
+            quote request.
+          </p>
+        </div>
+      </section>
+      <section className="bg-card pt-5 pb-10 sm:pt-6 sm:pb-12">
         <DirectorySplit
           sidebarFirst
           sidebar={
@@ -99,6 +107,7 @@ function Page() {
                 className="flex items-center justify-between rounded-lg border bg-card p-5 font-extrabold transition-colors hover:border-primary"
                 key={c.slug}
                 href={`/dumpster-rental/${state.slug}/${c.slug}`}
+                onClick={() => rememberSearch(`${c.name}, ${state.name}`)}
               >
                 <span>
                   {c.name}

@@ -38,7 +38,7 @@ function Page() {
             the provider.
           </p>
         }
-        image="/assets/images/dumpster-hauler.jpg"
+        image="/assets/images/dumpster-hauler.jpg?v=3"
         alt="Roll-off truck setting a container down"
       />
       <section className="section-space">

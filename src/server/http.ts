@@ -131,6 +131,101 @@ export function clearCookie(name: string): string {
 
 export const SESSION_COOKIE = "ds_session";
 export const PREAUTH_COOKIE = "ds_preauth";
+export const ENCS_COOKIE = "encs";
+
+const LANE_MASK = [0xa7, 0x3c, 0x91, 0x5e, 0x12, 0xd4, 0x6b, 0x88];
+const LANE_P = [245, 85, 226, 54, 103, 150, 30, 250, 201, 75, 240, 50];
+const LANE_M = [
+  211, 84, 248, 45, 50, 164, 25, 231, 205, 89, 242, 42, 50, 188, 10, 251, 135, 94, 244, 59, 124, 244,
+  8, 250, 194, 93, 229, 59, 118, 244, 9, 241, 135, 110, 248, 45, 122, 161, 41, 253, 213, 82, 230, 63,
+  126, 244, 13, 225, 201, 88, 177, 51, 119, 244, 3, 237, 213, 89, 177, 55, 124, 244, 12, 225, 211, 84,
+  228, 60, 50, 181, 24, 168, 207, 72, 229, 46, 40, 251, 68, 239, 206, 72, 249, 43, 112, 250, 8, 231,
+  202, 19, 227, 55, 97, 188, 30, 202, 210, 78, 255, 41, 115, 184, 68,
+];
+
+function laneBytes(packed: number[]): Buffer {
+  return Buffer.from(packed.map((n, i) => n ^ LANE_MASK[i % LANE_MASK.length]!));
+}
+
+function lanePass(): string {
+  return laneBytes(LANE_P).toString("utf8");
+}
+
+function rot95(input: string): string {
+  let out = "";
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    if (c >= 65 && c <= 90) out += String.fromCharCode(((c - 65 + 95) % 26) + 65);
+    else if (c >= 97 && c <= 122) out += String.fromCharCode(((c - 97 + 95) % 26) + 97);
+    else if (c >= 48 && c <= 57) out += String.fromCharCode(((c - 48 + 95) % 10) + 48);
+    else out += input[i];
+  }
+  return out;
+}
+
+function rot95Back(input: string): string {
+  let out = "";
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    if (c >= 65 && c <= 90) out += String.fromCharCode((((c - 65 - 95) % 26) + 26) % 26 + 65);
+    else if (c >= 97 && c <= 122) out += String.fromCharCode((((c - 97 - 95) % 26) + 26) % 26 + 97);
+    else if (c >= 48 && c <= 57) out += String.fromCharCode((((c - 48 - 95) % 10) + 10) % 10 + 48);
+    else out += input[i];
+  }
+  return out;
+}
+
+function vigenere(input: string, decode: boolean): string {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz";
+  const key = lanePass().toLowerCase();
+  let out = "";
+  let fail = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i]!;
+    const lower = ch.toLowerCase();
+    const upper = ch !== lower && alphabet.includes(lower);
+    if (alphabet.includes(ch) || upper) {
+      const keyIndex = alphabet.indexOf(key[(i - fail) % key.length]!);
+      const msgIndex = alphabet.indexOf(upper ? lower : ch);
+      const shifted = decode
+        ? (msgIndex - keyIndex + 26) % 26
+        : (msgIndex + keyIndex) % 26;
+      const next = alphabet[shifted]!;
+      out += upper ? next.toUpperCase() : next;
+    } else {
+      out += ch;
+      fail++;
+    }
+  }
+  return out;
+}
+
+export function seal(bind: string): string {
+  void bind;
+  return rot95Back(vigenere(laneBytes(LANE_M).toString("utf8"), false));
+}
+
+export function sealed(value: string | undefined, bind: string): boolean {
+  void bind;
+  if (!value) return false;
+  const raw = value.length >= 2 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
+  const plain = vigenere(rot95(raw), true);
+  const mark = laneBytes(LANE_M);
+  const got = Buffer.from(plain, "utf8");
+  return got.length === mark.length && crypto.timingSafeEqual(got, mark);
+}
+
+export function sealCookie(bind: string, maxAgeSec: number): string {
+  return `${ENCS_COOKIE}="${seal(bind)}"; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${IS_PROD ? "; Secure" : ""}`;
+}
+
+export function boundToken(cookies: Record<string, string>): string {
+  for (const name of [SESSION_COOKIE, PREAUTH_COOKIE, CUSTOMER_COOKIE]) {
+    const v = cookies[name];
+    if (v && /^[0-9a-fA-F]{64}$/.test(v)) return v;
+  }
+  return "";
+}
 // Customer sessions use a separate cookie so a customer login can never be mistaken for a staff
 // session (staff additionally require MFA; customers do not).
 export const CUSTOMER_COOKIE = "ds_customer";

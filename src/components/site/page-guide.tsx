@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { DirectorySearchBar } from "@/components/site/directory-search-bar";
 import { SIZE_PAGES } from "@/lib/site-data";
-import { clearRememberedZip, readRememberedZip } from "@/lib/zip-memory";
+import { clearRememberedSearch, clearRememberedZip, readRememberedZip } from "@/lib/zip-memory";
 
 export type Crumb = { href?: string; label: string };
 
@@ -55,7 +55,6 @@ export function ZipSizeSplit({
   useEffect(() => {
     setRemembered(readRememberedZip());
   }, []);
-  const seed = initialText || remembered;
   return (
     <div className="site-container grid min-w-0 items-start gap-10 border-y border-primary/20 bg-card px-6 py-10 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:py-14">
       <div className="min-w-0">
@@ -69,7 +68,7 @@ export function ZipSizeSplit({
           <p className="mb-2 text-sm font-extrabold">Your ZIP code or city</p>
           <DirectorySearchBar
             id={searchId}
-            initialText={seed}
+            initialText={initialText}
             actionLabel="Check my area"
             placeholder="e.g. 79901 or El Paso"
             {...(onUnresolved ? { onUnresolved } : {})}
@@ -82,6 +81,7 @@ export function ZipSizeSplit({
                 className="font-bold text-primary underline-offset-2 hover:underline"
                 onClick={() => {
                   clearRememberedZip();
+                  clearRememberedSearch();
                   setRemembered("");
                 }}
               >

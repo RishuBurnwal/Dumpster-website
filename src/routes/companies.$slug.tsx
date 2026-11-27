@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Building2, MapPin, Globe, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,9 @@ import { Hero } from "@/components/site/primitives";
 import { DirectorySearchHeroSlot } from "@/components/site/directory-search-bar";
 import { PlaceMap } from "@/components/site/place-map";
 import { loadListingBySlug } from "@/lib/directory.server";
+import { pinnedListingBySlug } from "@/lib/pinned-listings";
 import { SUPPORT_PHONE_LABEL } from "@/lib/site-data";
+import { readRememberedSearch } from "@/lib/zip-memory";
 
 /**
  * Company profile, served from the DB of record.
@@ -14,6 +17,11 @@ import { SUPPORT_PHONE_LABEL } from "@/lib/site-data";
  * notFound() path as a missing state or city — instead of a 200 “company not found” body.
  */
 export const Route = createFileRoute("/companies/$slug")({
+  validateSearch: (search: Record<string, unknown>): { area?: string } => {
+    if (typeof search.area !== "string") return {};
+    const area = search.area.trim().slice(0, 60);
+    return area ? { area } : {};
+  },
   loader: async ({ params }) => {
     const listing = await loadListingBySlug({ data: { slug: params.slug } });
     if (!listing) throw notFound();
@@ -33,7 +41,14 @@ export const Route = createFileRoute("/companies/$slug")({
 
 function CompanyPage() {
   const company = Route.useLoaderData();
-  const place = [company.city, company.stateCode].filter(Boolean).join(", ");
+  const { area: areaFromUrl } = Route.useSearch();
+  const pinned = pinnedListingBySlug(company.slug) != null;
+  const [areaFromSession, setAreaFromSession] = useState("");
+  useEffect(() => {
+    if (!areaFromUrl) setAreaFromSession(readRememberedSearch());
+  }, [areaFromUrl]);
+  const searched = areaFromUrl || areaFromSession;
+  const place = pinned ? searched : [company.city, company.stateCode].filter(Boolean).join(", ");
 
   return (
     <>
@@ -44,7 +59,7 @@ function CompanyPage() {
       >
         <p>
           {place ? `Serving ${place}. ` : ""}
-          {company.zip ? `Based in ZIP ${company.zip}. ` : ""}
+          {!pinned && company.zip ? `Based in ZIP ${company.zip}. ` : ""}
           Request a quote to confirm sizes, availability, and pricing.
         </p>
       </Hero>
@@ -73,7 +88,7 @@ function CompanyPage() {
                 <h3 className="mt-5 font-extrabold">Location</h3>
                 <p className="mt-3 leading-7 text-muted-foreground">
                   {place || "Location not listed"}
-                  {company.zip ? ` — ${company.zip}` : ""}
+                  {!pinned && company.zip ? ` — ${company.zip}` : ""}
                 </p>
               </div>
             </div>
@@ -115,7 +130,7 @@ function CompanyPage() {
           </div>
 
           <aside className="h-fit space-y-5 lg:sticky lg:top-6">
-            {company.stateCode ? (
+            {(pinned ? Boolean(place) : Boolean(company.stateCode)) ? (
               <PlaceMap query={place || company.name} zoom={13} />
             ) : null}
             <div className="rounded-lg border bg-card p-6 card-shadow">

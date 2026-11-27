@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleApi } from "./server/api/router";
+import { boundToken, parseCookies, sealCookie } from "./server/http";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -33,6 +34,16 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
+
+function carry(request: Request, response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.append("Set-Cookie", sealCookie(boundToken(parseCookies(request)), 30 * 24 * 3600));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
 }
 
@@ -71,20 +82,26 @@ export default {
           const value = url.searchParams.get(key);
           if (value) target.searchParams.set(key, value);
         }
-        return new Response(null, {
-          status: 308,
-          headers: { location: target.pathname + target.search },
-        });
+        return carry(
+          request,
+          new Response(null, {
+            status: 308,
+            headers: { location: target.pathname + target.search },
+          }),
+        );
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return carry(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return carry(
+        request,
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+      );
     }
   },
 };

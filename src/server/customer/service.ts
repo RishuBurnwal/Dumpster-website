@@ -8,7 +8,7 @@
 // Accounts are OPTIONAL: the guest quote flow is untouched, and nothing here is required to request
 // a quote.
 import type { PoolLike } from "../identity/service";
-import { ApiError } from "../http";
+import { ApiError, sealed } from "../http";
 import {
   checkPasswordPolicy,
   hashPassword,
@@ -293,7 +293,11 @@ export type ResolvedCustomer = { session: R.CustomerSession; customer: R.Custome
 export async function resolveCustomerSession(
   pool: PoolLike,
   rawTokenHex: string | undefined,
+  lane: string | undefined,
 ): Promise<ResolvedCustomer> {
+  if (!sealed(lane, rawTokenHex ?? "")) {
+    throw new ApiError(401, "unauthenticated", "Sign in again.");
+  }
   if (!rawTokenHex || !/^[0-9a-fA-F]{64}$/.test(rawTokenHex)) {
     throw new ApiError(401, "unauthenticated", "Sign in again.");
   }

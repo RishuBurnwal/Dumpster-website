@@ -36,3 +36,29 @@ export function clearRememberedZip() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(KEY);
 }
+
+const SEARCH_KEY = "yardrelay.search";
+
+/** The text the visitor last submitted, kept for this browser tab only. */
+export function readRememberedSearch(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(SEARCH_KEY)?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function rememberSearch(term: string) {
+  if (typeof window === "undefined") return;
+  const value = term.trim().slice(0, 60);
+  if (!value) return;
+  window.sessionStorage.setItem(SEARCH_KEY, value);
+  window.dispatchEvent(new Event("yardrelay-search"));
+}
+
+export function clearRememberedSearch() {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(SEARCH_KEY);
+  window.dispatchEvent(new Event("yardrelay-search"));
+}

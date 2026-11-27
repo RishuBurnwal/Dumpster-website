@@ -2,7 +2,7 @@
 // Every mutation: lock row → check version/role/prereqs → update → audit event, one txn.
 // Unlisted transitions forbidden (409). Generic auth failures (401) never say which check failed.
 import type mysql from "mysql2/promise";
-import { ApiError } from "../http";
+import { ApiError, sealed } from "../http";
 import { DEV_EXPOSE_TOKENS } from "../env";
 import { hit } from "../rateLimit";
 import {
@@ -74,7 +74,11 @@ export async function resolveSession(
   pool: PoolLike,
   rawTokenHex: string | undefined,
   opts: { needMfa: boolean },
+  lane: string | undefined,
 ): Promise<Resolved> {
+  if (!sealed(lane, rawTokenHex ?? "")) {
+    throw new ApiError(401, "unauthenticated", "Sign in again.");
+  }
   if (!rawTokenHex || !/^[0-9a-fA-F]{64}$/.test(rawTokenHex)) {
     throw new ApiError(401, "unauthenticated", "Sign in again.");
   }
@@ -212,6 +216,7 @@ export async function verifyMfa(
   preauthRaw: string,
   code: unknown,
   ctx: Ctx,
+  lane: string | undefined,
 ): Promise<{
   user: { id: string; displayName: string; role: string };
   sessionRaw: string;
@@ -220,7 +225,7 @@ export async function verifyMfa(
   if (typeof code !== "string" || !code.trim()) {
     throw new ApiError(422, "invalid_fields", "A code is required.", { fields: "code" });
   }
-  const r = await resolveSession(pool, preauthRaw, { needMfa: false });
+  const r = await resolveSession(pool, preauthRaw, { needMfa: false }, lane);
   if (r.session.mfa_verified_at) throw new ApiError(401, "unauthenticated", "Sign in again.");
   const rl = await hit(pool, "auth.mfa", `session:${r.session.id}`, 10, 900);
   if (!rl.allowed) throw new ApiError(429, "rate_limited", "Too many attempts. Try again later.");

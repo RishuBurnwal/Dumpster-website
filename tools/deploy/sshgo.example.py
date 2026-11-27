@@ -7,9 +7,9 @@ import subprocess
 import sys
 
 os.environ.update({
-    "SSH_HOST": "159.65.189.175",
+    "SSH_HOST": "your-server-host",
     "SSH_PORT": "22",
-    "SSH_USER": "master_kjmukkqwmx",
+    "SSH_USER": "your-ssh-user",
     "SSH_PASS": os.environ["SSH_PASS"],
 })
 target = sys.argv[1]

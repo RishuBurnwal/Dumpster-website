@@ -26,8 +26,7 @@ import { useDirectorySearch } from "@/lib/directory";
 import type { InitialSearch } from "@/lib/directory";
 import { loadInitialSearch } from "@/lib/directory.server";
 import { SearchResults } from "@/components/site/search-results";
-import { readRememberedZip } from "@/lib/zip-memory";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export const Route = createFileRoute("/")({
   // An incoming ?q= arrives from the server-side /search redirect. It is read once to seed the box
@@ -69,6 +68,22 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [
+      {
+        rel: "preload",
+        href: "/assets/images/hero-mobile.jpg?v=1",
+        as: "image",
+        type: "image/jpeg",
+        media: "(max-width: 639px)",
+      },
+      {
+        rel: "preload",
+        href: "/assets/images/hero-banner.jpg?v=3",
+        as: "image",
+        type: "image/jpeg",
+        media: "(min-width: 640px)",
+      },
+    ],
   }),
   component: HomePage,
 });
@@ -84,12 +99,8 @@ function HomePage() {
   const initial: InitialSearch | undefined = Route.useLoaderData() ?? undefined;
   const [committed, setCommitted] = useState(() => incoming.q || incoming.zip || "");
   const [size, setSize] = useState(() => incoming.size || "");
-  const [rememberedZip, setRememberedZip] = useState("");
   const { results, loading, truncated, queryKind } = useDirectorySearch(committed, size, initial);
-  useEffect(() => {
-    setRememberedZip(readRememberedZip());
-  }, []);
-  const seedText = incoming.q || incoming.zip || rememberedZip;
+  const seedText = incoming.q || incoming.zip;
 
   return (
     <>
@@ -249,7 +260,7 @@ function HomePage() {
       <section className="section-space">
         <div className="site-container space-y-16 sm:space-y-20">
           <ImageSplit
-            image="/assets/images/dumpster-residential.jpg"
+            image="/assets/images/dumpster-residential.jpg?v=3"
             alt="A roll-off dumpster being loaded outside a house"
             eyebrow="Home cleanouts"
             title="One container, cleared out at your pace"
@@ -257,14 +268,14 @@ function HomePage() {
           />
           <ImageSplit
             flip
-            image="/assets/images/dumpster-construction.jpg"
+            image="/assets/images/dumpster-construction.jpg?v=3"
             alt="A construction dumpster filled with timber offcuts beside a building"
             eyebrow="Renovation and build"
             title="Sized for debris-heavy jobs"
             copy="Roofing tear-offs, kitchen remodels and framing offcuts need a container that takes heavy, bulky waste. Compare sizes and request a quote from a listed provider."
           />
           <ImageSplit
-            image="/assets/images/dumpster-delivery.jpg"
+            image="/assets/images/dumpster-delivery.jpg?v=3"
             alt="A roll-off dumpster being delivered"
             eyebrow="Delivery"
             title="Placed where the truck can reach"
@@ -272,7 +283,7 @@ function HomePage() {
           />
           <ImageSplit
             flip
-            image="/assets/images/dumpster-hauler.jpg"
+            image="/assets/images/dumpster-hauler.jpg?v=3"
             alt="A truck hauling a dumpster"
             eyebrow="Pickup"
             title="Call when the load is ready"

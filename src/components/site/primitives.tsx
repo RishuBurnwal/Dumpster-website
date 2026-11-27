@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/accordion";
 import { formatLocation, type Listing, type QueryKind } from "@/lib/directory";
 import { faqs, PROJECT_PAGES, SIZE_PAGES } from "@/lib/site-data";
-import { ServiceGlyph, YardSizeIcon } from "@/components/site/ref-icons";
+import { LoadScene } from "@/components/site/load-scene";
+import { ServiceGlyph } from "@/components/site/ref-icons";
 
 export const fieldClass = "space-y-2";
 export const labelClass = "block text-sm font-bold text-foreground";
@@ -28,7 +29,7 @@ export const selectClass =
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <img
-      src="/assets/images/yard-relay-logo.png"
+      src="/assets/images/yard-relay-logo.png?v=3"
       alt="Yard Relay"
       width={439}
       height={100}
@@ -68,7 +69,7 @@ export function PageIntro({
 
 /**
  * Full-width photographic hero, matching the reference site's banner treatment: a wide photo with
- * a dark gradient and light text on top. Uses `/assets/images/hero-banner.jpg` via `.hero-surface`.
+ * a dark gradient and light text on top. Uses `/assets/images/hero-banner.jpg?v=3` via `.hero-surface`.
  */
 export function Hero({
   eyebrow,
@@ -221,32 +222,47 @@ export function SectionHeading({
  *
  * The ZIP is printed as-is from the API string, so a leading zero ("01001") survives.
  */
-export function CompanyCard({ company, kind = "other" }: { company: Listing; kind?: QueryKind }) {
-  const location = formatLocation(company, kind);
-  const showZip = kind !== "city" && company.zip;
+export function CompanyCard({
+  company,
+  kind = "other",
+  locationText,
+}: {
+  company: Listing;
+  kind?: QueryKind;
+  /** Replaces the location badge. Used by pinned cards to show the visitor's search text. */
+  locationText?: string;
+}) {
+  const location = locationText ?? formatLocation(company, kind);
+  const showZip = !locationText && kind !== "city" && company.zip;
   const photos = [
-    "/assets/images/dumpster-residential.jpg",
-    "/assets/images/dumpster-construction.jpg",
-    "/assets/images/dumpster-delivery.jpg",
-    "/assets/images/dumpster-hauler.jpg",
+    "/assets/images/dumpster-residential.jpg?v=3",
+    "/assets/images/dumpster-construction.jpg?v=3",
+    "/assets/images/dumpster-delivery.jpg?v=3",
+    "/assets/images/dumpster-hauler.jpg?v=3",
   ];
   let n = 0;
   for (const ch of company.slug) n += ch.charCodeAt(0);
   const photo = photos[n % photos.length];
   return (
     <article className="edge-card group flex h-full flex-col overflow-hidden rounded-sm border bg-card card-shadow transition-shadow duration-300 ease-out hover:shadow-[0_22px_48px_color-mix(in_oklab,var(--color-foreground)_14%,transparent)]">
-      <div className="relative overflow-hidden">
+      <Link
+        to="/companies/$slug"
+        params={{ slug: company.slug }}
+        {...(locationText ? { search: { area: locationText } } : {})}
+        aria-label={`View ${company.name}`}
+        className="relative block overflow-hidden"
+      >
         <img
           src={photo}
           alt=""
           className="photo-pan h-44 w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />
         {location ? (
-          <p className="absolute bottom-3 left-3 right-3 truncate rounded-md bg-black/55 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
+          <p className="pointer-events-none absolute bottom-3 left-3 right-3 truncate rounded-md bg-black/55 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
             {location}
           </p>
         ) : null}
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
       {/* The name IS the link to the company's own page -- that is where a visitor expects a
           heading to take them, so the whole title is the target, not a separate "details" control. */}
@@ -254,6 +270,7 @@ export function CompanyCard({ company, kind = "other" }: { company: Listing; kin
         <Link
           to="/companies/$slug"
           params={{ slug: company.slug }}
+          {...(locationText ? { search: { area: locationText } } : {})}
           className="rounded-sm underline-offset-4 hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {company.name}
@@ -363,7 +380,7 @@ export function SizePreviewCard({
   return (
     <a
       href={`/dumpster-sizes/${size.slug}`}
-      className="edge-card group flex h-full flex-col items-center overflow-hidden rounded-sm border bg-card p-5 text-center card-shadow transition-colors hover:border-primary"
+      className="edge-card group load-host flex h-full flex-col items-center overflow-hidden rounded-sm border bg-card p-5 text-center card-shadow transition-colors hover:border-primary"
     >
       {showImage ? (
         <div className="-mx-5 -mt-5 mb-4 w-[calc(100%+2.5rem)] overflow-hidden">
@@ -376,7 +393,7 @@ export function SizePreviewCard({
           />
         </div>
       ) : null}
-      <YardSizeIcon yards={size.yards} className="text-primary" />
+      <LoadScene loads={size.pickupLoads} />
       <p className="font-display text-4xl font-semibold text-primary">{size.yards}</p>
       <p className="mt-1 text-xs font-extrabold uppercase tracking-wide text-primary">
         {size.slug.includes("lowboy") ? "lowboy" : "yard"}

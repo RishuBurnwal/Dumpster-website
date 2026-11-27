@@ -138,6 +138,10 @@ export async function createLead(
       debris: input.debris,
       size: input.size,
       timing: input.timing,
+      date: input.date,
+      days: input.days,
+      contact: input.contact,
+      company: input.company,
       notes: input.notes,
     });
   } catch (err) {

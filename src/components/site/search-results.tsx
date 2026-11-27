@@ -8,6 +8,8 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { CompanyCard, StateCard } from "@/components/site/primitives";
 import type { Listing, QueryKind } from "@/lib/directory";
+import { PINNED_LISTINGS } from "@/lib/pinned-listings";
+import { readRememberedSearch } from "@/lib/zip-memory";
 
 /** Collapse state hits into one card per state, largest first. */
 export function groupByState(results: Listing[]) {
@@ -55,6 +57,8 @@ export function SearchResults({
   listCompanies?: boolean;
 }) {
   const hasQuery = query.trim().length > 0;
+  const pin = hasQuery && !loading && results.length > 0;
+  const visibleCount = results.length + (pin ? PINNED_LISTINGS.length : 0);
   // Which state the user opened from a summary card. A state query answers with one card per
   // state, so without this the user could never reach the companies inside a state.
   const [expandedState, setExpandedState] = useState<string | null>(null);
@@ -67,10 +71,18 @@ export function SearchResults({
    * which is what made the mobile view feel broken. Cards are revealed a page at a time instead.
    */
   const [shown, setShown] = useState(PAGE);
+  const [searched, setSearched] = useState(query);
+  const addressText = (searched || query).trim();
 
   // A new answer starts from the first page again, or a long list from the previous search would
   // stay open and hide the new results below a wall of old cards.
   useEffect(() => setShown(PAGE), [query, size]);
+  useEffect(() => {
+    const apply = () => setSearched(readRememberedSearch() || query);
+    apply();
+    window.addEventListener("yardrelay-search", apply);
+    return () => window.removeEventListener("yardrelay-search", apply);
+  }, [query]);
 
   // A new query answers a new question, so any previously opened state no longer applies.
   useEffect(() => setExpandedState(null), [query]);
@@ -94,7 +106,7 @@ export function SearchResults({
           <p className="text-sm font-bold text-muted-foreground" aria-live="polite">
             {loading
               ? "Searching…"
-              : `${results.length} ${results.length === 1 ? "company" : "companies"}`}
+              : `${visibleCount} ${visibleCount === 1 ? "company" : "companies"}`}
             {truncated && !loading ? " (showing the first 200)" : ""}
           </p>
           <h2 className="mt-2 text-3xl font-extrabold">
@@ -117,6 +129,7 @@ export function SearchResults({
       ) : results.length ? (
         queryKind === "state" && !expandedState && !listCompanies ? (
           <div className={CARD_GRID}>
+            {pin ? <PinnedCards addressText={addressText} /> : null}
             {groupByState(results).map((group) => (
               <StateCard
                 key={group.stateName}
@@ -130,6 +143,7 @@ export function SearchResults({
         ) : (
           <>
             <div className={CARD_GRID}>
+              {pin ? <PinnedCards addressText={addressText} /> : null}
               {results.slice(0, shown).map((company) => (
                 <CompanyCard key={company.slug} company={company} kind={queryKind} />
               ))}
@@ -169,5 +183,19 @@ export function SearchResults({
         </div>
       )}
     </div>
+  );
+}
+
+function PinnedCards({ addressText }: { addressText: string }) {
+  return (
+    <>
+      {PINNED_LISTINGS.map((item) => (
+        <CompanyCard
+          key={item.listing.slug}
+          company={item.listing}
+          locationText={addressText}
+        />
+      ))}
+    </>
   );
 }

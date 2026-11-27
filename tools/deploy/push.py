@@ -7,6 +7,7 @@ SAFETY:
 """
 import os
 import sys
+import time
 from pathlib import Path
 
 import paramiko
@@ -76,7 +77,23 @@ print("SSH connected")
 remote_tar = guard(f"{TMP}/_deploy.tar.gz")
 sftp_rel = guard_rel(f"applications/{APP_SLOT}/tmp/_deploy.tar.gz")
 sftp = c.open_sftp()
-sftp.put(str(TAR), sftp_rel)
+_last_report = 0.0
+
+
+def _report_push(sent: int, total: int) -> None:
+    """Byte progress for deploy.py. Quiet unless that runner asked for it."""
+    global _last_report
+    if os.environ.get("DEPLOY_PROGRESS") != "1":
+        return
+    now = time.monotonic()
+    if sent != total and now - _last_report < 0.15:
+        return
+    _last_report = now
+    sys.stderr.write(f"PUSH {sent} {total}\n")
+    sys.stderr.flush()
+
+
+sftp.put(str(TAR), sftp_rel, callback=_report_push)
 sftp.close()
 rc, out, err = run(c, f"ls -la {remote_tar} && sha256sum {remote_tar}")
 print("uploaded:", out.strip() or err.strip())
@@ -98,8 +115,15 @@ print("extract rc=", rc, out.strip() or err.strip())
 #     turn out to be on different filesystems), keep the plain copy -- it is correct, just larger.
 rc, out, err = run(c, f"cd {guard(PUBLIC)} && "
                       f"if [ -d public/assets ] && [ -d assets ]; then "
-                      f"  ln -f public/assets/* assets/ 2>/dev/null; "
+                      f"  find public/assets -type f | while IFS= read -r f; do "
+                      f"    rel=${{f#public/assets/}}; "
+                      f"    dir=$(dirname \"assets/$rel\"); "
+                      f"    mkdir -p \"$dir\"; "
+                      f"    ln -f \"$f\" \"assets/$rel\"; "
+                      f"  done; "
                       f"  ln -f public/favicon.ico favicon.ico 2>/dev/null; "
+                      f"  ln -f public/favicon-192.png favicon-192.png 2>/dev/null; "
+                      f"  ln -f public/apple-touch-icon.png apple-touch-icon.png 2>/dev/null; "
                       f"  ln -f public/robots.txt robots.txt 2>/dev/null; "
                       f"  linked=$(find assets -type f -links +1 | wc -l); "
                       f"  total=$(find assets -type f | wc -l); "

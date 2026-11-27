@@ -41,7 +41,7 @@ function Page() {
             can actually deliver. Compare the sizes we list, then send a request.
           </p>
         }
-        image="/assets/images/dumpster-construction.jpg"
+        image="/assets/images/dumpster-construction.jpg?v=3"
         alt="Large roll-off container on a truck"
       />
       <ZipSizeSplit

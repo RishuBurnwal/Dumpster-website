@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useLoaderData } from "@tanstack/react-router";
-import { ChevronDown, Hammer, MapPin, Truck } from "lucide-react";
+import { ChevronDown, CircleHelp, Hammer, Mail, MapPin, Truck } from "lucide-react";
 import { StateShapeIcon } from "@/components/site/state-shape-icon";
 import { ServiceGlyph, YardSizeIcon } from "@/components/site/ref-icons";
 import { DIRECTORY_STATES, PROJECT_PAGES, SIZE_PAGES } from "@/lib/site-data";
+import { rememberSearch } from "@/lib/zip-memory";
 import { cn } from "@/lib/utils";
 
 const triggerClass =
-  "inline-flex items-center gap-1.5 text-sm font-bold transition-colors duration-200 hover:text-primary";
+  "inline-flex items-center gap-1.5 text-sm font-bold underline-offset-4 transition-colors duration-200 hover:text-primary hover:underline";
 
 function Flyout({
   icon,
@@ -239,7 +240,8 @@ export function DesktopNavMenus() {
   }, []);
 
   return (
-    <>
+    <ul className="flex items-center gap-7">
+      <li>
       <Flyout
         icon={<Truck className="h-4 w-4 text-primary" aria-hidden="true" />}
         label="Sizes"
@@ -279,6 +281,8 @@ export function DesktopNavMenus() {
           </a>
         </div>
       </Flyout>
+      </li>
+      <li>
       <Flyout
         icon={<Hammer className="h-4 w-4 text-primary" aria-hidden="true" />}
         label="Services"
@@ -317,6 +321,8 @@ export function DesktopNavMenus() {
           </a>
         </div>
       </Flyout>
+      </li>
+      <li>
       <Flyout
         icon={<MapPin className="h-4 w-4 text-primary" aria-hidden="true" />}
         label="Locations"
@@ -356,7 +362,11 @@ export function DesktopNavMenus() {
         <ul className="grid grid-cols-2 gap-x-2 gap-y-0 sm:grid-cols-4">
           {locationStates.map((state) => (
             <li key={state.slug}>
-              <a href={`/dumpster-rental/${state.slug}`} className="flex min-h-9 items-center gap-2 rounded-sm px-1.5 py-0.5 hover:bg-secondary hover:text-primary">
+              <a
+                href={`/dumpster-rental/${state.slug}`}
+                className="flex min-h-9 items-center gap-2 rounded-sm px-1.5 py-0.5 hover:bg-secondary hover:text-primary"
+                onClick={() => rememberSearch(state.name)}
+              >
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-primary">
                   <StateShapeIcon code={state.code} className="h-6 w-6" />
                 </span>
@@ -378,6 +388,19 @@ export function DesktopNavMenus() {
           Explore all locations →
         </Link>
       </Flyout>
-    </>
+      </li>
+      <li>
+        <Link to="/faqs" className={triggerClass} activeProps={{ className: "text-primary" }}>
+          <CircleHelp className="h-4 w-4 text-primary" aria-hidden="true" />
+          FAQ
+        </Link>
+      </li>
+      <li>
+        <Link to="/contact" className={triggerClass} activeProps={{ className: "text-primary" }}>
+          <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+          Contact
+        </Link>
+      </li>
+    </ul>
   );
 }

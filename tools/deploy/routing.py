@@ -23,7 +23,10 @@ import paramiko
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-HOST, PORT, USER, PWD = "159.65.189.175", 22, "master_kjmukkqwmx", os.environ["SSH_PASS"]
+HOST = os.environ["SSH_HOST"]
+PORT = int(os.environ.get("SSH_PORT", "22"))
+USER = os.environ["SSH_USER"]
+PWD = os.environ["SSH_PASS"]
 SLOT = "/home/1319127.cloudwaysapps.com/msscjqwszv"
 PUBLIC = f"{SLOT}/public_html"
 URL = "phpstack-1319127-6601440.cloudwaysapps.com"

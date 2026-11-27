@@ -1,5 +1,6 @@
 // Public directory search, served from the DB of record.
 import type { PoolLike } from "../identity/service";
+import { pinnedListingBySlug } from "@/lib/pinned-listings";
 import * as R from "./repository";
 import type { Listing } from "./repository";
 
@@ -43,7 +44,7 @@ export async function search(
 
 /** One listing by slug, or null when it does not exist or is not published. */
 export async function bySlug(db: PoolLike, slug: string): Promise<Listing | null> {
-  return R.findListingBySlug(db, slug);
+  return pinnedListingBySlug(slug) ?? R.findListingBySlug(db, slug);
 }
 
 /** Count of published listings. */

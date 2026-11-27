@@ -24,7 +24,10 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(r"C:\Users\rishu\Desktop\Dumpster")
 REPLICA = ROOT / "_replica"
 DEST = REPLICA / "public_html"
-HOST, PORT, USER, PWD = "159.65.189.175", 22, "master_kjmukkqwmx", os.environ["SSH_PASS"]
+HOST = os.environ["SSH_HOST"]
+PORT = int(os.environ.get("SSH_PORT", "22"))
+USER = os.environ["SSH_USER"]
+PWD = os.environ["SSH_PASS"]
 URL = "phpstack-1319127-6601440.cloudwaysapps.com"
 
 print("=== 1) give the replica a real local key so it can boot ===")
@@ -189,7 +192,7 @@ Varnish is needed locally. PHP is only needed if you want to exercise `index.php
 To use the real database, tunnel it (port 3306 is closed to the outside by the Cloudways firewall):
 
 ```bash
-ssh -N -L 3306:127.0.0.1:3306 master_kjmukkqwmx@159.65.189.175
+ssh -N -L 3306:127.0.0.1:3306 your-ssh-user@your-server-host
 ```
 
 and set `DB_HOST=127.0.0.1` in `.env`.

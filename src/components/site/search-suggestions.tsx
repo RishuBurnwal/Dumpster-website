@@ -10,29 +10,7 @@
 // It is deliberately presentational: the parent owns the query, the open state and the highlighted
 // row, because the parent is what reacts to Arrow keys and to a row being chosen.
 import { useState } from "react";
-import type { PlaceSuggestion } from "@/lib/directory";
-
-/**
- * What the visitor sees on the row.
- *
- * The pick-value (`place.label`) stays the discriminating key — a bare ZIP, `City, ST`, or the
- * state name — because that string is written into the search box and tokenised. Putting
- * "United States" into the query would AND-match extra words and change the results. The owner
- * asked to SEE zip+city+state+country (and city+state+country), so that format lives here only.
- */
-function displayPlace(place: PlaceSuggestion): string {
-  if (place.kind === "zip") {
-    return [place.zip, place.city, place.stateName || place.stateCode, "United States"]
-      .filter(Boolean)
-      .join(", ");
-  }
-  if (place.kind === "city") {
-    return [place.city, place.stateName || place.stateCode, "United States"]
-      .filter(Boolean)
-      .join(", ");
-  }
-  return [place.stateName || place.label, "United States"].filter(Boolean).join(", ");
-}
+import { suggestionText, type PlaceSuggestion } from "@/lib/directory";
 
 /** How many suggestions to show before the "View all" row. */
 export const MAX_SUGGESTIONS = 5;
@@ -104,7 +82,7 @@ export function SearchSuggestions({
               isHighlighted(i) ? "bg-brand-soft" : "[background-color:var(--color-card)]"
             }`}
           >
-            <span className="truncate font-bold text-foreground">{displayPlace(place)}</span>
+            <span className="truncate font-bold text-foreground">{suggestionText(place)}</span>
             <span className="shrink-0 text-xs text-muted-foreground">
               {place.count} {place.count === 1 ? "company" : "companies"}
             </span>

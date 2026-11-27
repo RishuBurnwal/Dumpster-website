@@ -35,6 +35,58 @@ export type PlaceSuggestion = {
   count: number;
 };
 
+/** The sentence shown on a suggestion row. A click stores this, not the typed prefix. */
+export function suggestionText(place: PlaceSuggestion): string {
+  if (place.kind === "zip") {
+    return [place.zip, place.city, place.stateName || place.stateCode, "United States"]
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (place.kind === "city") {
+    return [place.city, place.stateName || place.stateCode, "United States"].filter(Boolean).join(", ");
+  }
+  return [place.stateName || place.label, "United States"].filter(Boolean).join(", ");
+}
+
+async function fetchPlaces(term: string): Promise<PlaceSuggestion[]> {
+  const params = new URLSearchParams({ q: term, limit: "8" });
+  const res = await fetch(`/api/v1/directory/locations?${params.toString()}`, {
+    headers: { accept: "application/json" },
+  });
+  if (!res.ok) return [];
+  const body = (await res.json()) as { data?: { places?: PlaceSuggestion[] } };
+  return body.data?.places ?? [];
+}
+
+/**
+ * Turn a submitted box value into a place.
+ * A bare ZIP stays a ZIP. A suggestion sentence ("City, State, United States") maps back to that place.
+ */
+export async function resolveCommittedPlace(term: string): Promise<PlaceSuggestion | null> {
+  const v = term.trim();
+  if (!v) return null;
+  if (/^\d{5}$/.test(v)) return resolvePlace(v);
+  const body = v.replace(/,\s*United States$/i, "").trim();
+  const zipLead = /^(\d{5})\b/.exec(body);
+  if (zipLead?.[1]) return resolvePlace(zipLead[1]);
+  const exact = await resolvePlace(body);
+  if (exact) return exact;
+  const comma = body.lastIndexOf(",");
+  if (comma <= 0) return null;
+  const city = body.slice(0, comma).trim();
+  const state = body.slice(comma + 1).trim().toLowerCase();
+  const places = await fetchPlaces(city);
+  return (
+    places.find(
+      (p) =>
+        p.city.toLowerCase() === city.toLowerCase() &&
+        (p.stateName.toLowerCase() === state || p.stateCode.toLowerCase() === state),
+    ) ??
+    places.find((p) => p.kind === "state" && (p.stateName.toLowerCase() === state || p.label.toLowerCase() === state)) ??
+    null
+  );
+}
+
 /** What the query looked like, which decides which location fields a card shows. */
 export type QueryKind = "zip" | "city" | "state" | "other";
 

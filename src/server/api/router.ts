@@ -4,6 +4,7 @@
 import {
   ApiError,
   CUSTOMER_COOKIE,
+  ENCS_COOKIE,
   PREAUTH_COOKIE,
   SESSION_COOKIE,
   clearCookie,
@@ -16,6 +17,7 @@ import {
   readJson,
   requestIdFrom,
   requireOrigin,
+  sealCookie,
   sessionCookie,
   toErrorResponse,
   verifyCsrf,
@@ -68,11 +70,11 @@ async function authn(
   const sessionRaw = rawFrom(cookies, SESSION_COOKIE);
   const preauthRaw = rawFrom(cookies, PREAUTH_COOKIE);
   if (sessionRaw) {
-    const resolved = await resolveSession(pool, sessionRaw, { needMfa: opts.needMfa });
+    const resolved = await resolveSession(pool, sessionRaw, { needMfa: opts.needMfa }, cookies[ENCS_COOKIE]);
     return { resolved, raw: sessionRaw, isPreauth: !resolved.session.mfa_verified_at };
   }
   if (preauthRaw && opts.allowPreauth) {
-    const resolved = await resolveSession(pool, preauthRaw, { needMfa: false });
+    const resolved = await resolveSession(pool, preauthRaw, { needMfa: false }, cookies[ENCS_COOKIE]);
     return { resolved, raw: preauthRaw, isPreauth: true };
   }
   throw new ApiError(401, "unauthenticated", "Sign in again.");
@@ -103,7 +105,7 @@ export async function handleApi(req: Request): Promise<Response> {
       const customerRaw = rawFrom(cookies, CUSTOMER_COOKIE);
       if (customerRaw) {
         try {
-          const resolved = await C.resolveCustomerSession(pool, customerRaw);
+          const resolved = await C.resolveCustomerSession(pool, customerRaw, cookies[ENCS_COOKIE]);
           const name =
             resolved.customer.display_name ||
             resolved.customer.username ||
@@ -119,7 +121,7 @@ export async function handleApi(req: Request): Promise<Response> {
       const staffRaw = rawFrom(cookies, SESSION_COOKIE);
       if (staffRaw) {
         try {
-          const resolved = await resolveSession(pool, staffRaw, { needMfa: true });
+          const resolved = await resolveSession(pool, staffRaw, { needMfa: true }, cookies[ENCS_COOKIE]);
           return ok(
             {
               kind: "staff",
@@ -148,6 +150,7 @@ export async function handleApi(req: Request): Promise<Response> {
       if (r.next === "done") {
         const res = ok({ next: r.next, user: r.user }, requestId);
         res.headers.append("Set-Cookie", sessionCookie(SESSION_COOKIE, r.sessionRaw, 12 * 3600));
+        res.headers.append("Set-Cookie", sealCookie(r.sessionRaw, 12 * 3600));
         res.headers.set("x-csrf-token", r.csrf);
         return res;
       }
@@ -156,6 +159,7 @@ export async function handleApi(req: Request): Promise<Response> {
         "Set-Cookie",
         sessionCookie(PREAUTH_COOKIE, r.preauthRaw, r.preauthMaxAge),
       );
+      res.headers.append("Set-Cookie", sealCookie(r.preauthRaw, r.preauthMaxAge));
       return res;
     }
     if (method === "POST" && path === "/api/v1/auth/mfa") {
@@ -164,9 +168,10 @@ export async function handleApi(req: Request): Promise<Response> {
       if (!preauthRaw) throw new ApiError(401, "unauthenticated", "Sign in again.");
       needCsrf(req, preauthRaw);
       const body = await readJson<{ code?: unknown }>(req, ["code"]);
-      const r = await S.verifyMfa(pool, preauthRaw, body.code, ctx);
+      const r = await S.verifyMfa(pool, preauthRaw, body.code, ctx, parseCookies(req)[ENCS_COOKIE]);
       const res = ok({ user: r.user }, requestId);
       res.headers.append("Set-Cookie", sessionCookie(SESSION_COOKIE, r.sessionRaw, 12 * 3600));
+      res.headers.append("Set-Cookie", sealCookie(r.sessionRaw, 12 * 3600));
       res.headers.append("Set-Cookie", clearCookie(PREAUTH_COOKIE));
       res.headers.set("x-csrf-token", r.csrf); // body stays contract-exact; token travels in header
       return res;
@@ -178,6 +183,7 @@ export async function handleApi(req: Request): Promise<Response> {
       const res = noContent();
       res.headers.append("Set-Cookie", clearCookie(SESSION_COOKIE));
       res.headers.append("Set-Cookie", clearCookie(PREAUTH_COOKIE));
+      res.headers.append("Set-Cookie", clearCookie(ENCS_COOKIE));
       return res;
     }
     if (method === "GET" && path === "/api/v1/auth/me") {
@@ -238,6 +244,7 @@ export async function handleApi(req: Request): Promise<Response> {
       // page they are on keeps working.
       const res = ok({ changed: true }, requestId);
       res.headers.append("Set-Cookie", sessionCookie(SESSION_COOKIE, r.sessionRaw, 12 * 3600));
+      res.headers.append("Set-Cookie", sealCookie(r.sessionRaw, 12 * 3600));
       res.headers.set("x-csrf-token", r.csrf);
       return res;
     }
@@ -311,6 +318,7 @@ export async function handleApi(req: Request): Promise<Response> {
       const r = await C.register(pool, body, ctx);
       const res = created({ customer: r.customer }, requestId);
       res.headers.append("Set-Cookie", sessionCookie(CUSTOMER_COOKIE, r.sessionRaw, r.maxAge));
+      res.headers.append("Set-Cookie", sealCookie(r.sessionRaw, r.maxAge));
       // The CSRF token is an HMAC of the session token, so only the server can compute it. Issue it
       // here (as the staff MFA route does) or the client has nothing to echo on later writes.
       res.headers.set("x-csrf-token", csrfToken(r.sessionRaw));
@@ -324,6 +332,7 @@ export async function handleApi(req: Request): Promise<Response> {
       const r = await C.login(pool, body, ctx);
       const res = ok({ customer: r.customer }, requestId);
       res.headers.append("Set-Cookie", sessionCookie(CUSTOMER_COOKIE, r.sessionRaw, r.maxAge));
+      res.headers.append("Set-Cookie", sealCookie(r.sessionRaw, r.maxAge));
       res.headers.set("x-csrf-token", csrfToken(r.sessionRaw));
       return res;
     }
@@ -335,6 +344,7 @@ export async function handleApi(req: Request): Promise<Response> {
       await C.logoutIfPresent(pool, raw);
       const res = noContent();
       res.headers.append("Set-Cookie", clearCookie(CUSTOMER_COOKIE));
+      res.headers.append("Set-Cookie", clearCookie(ENCS_COOKIE));
       return res;
     }
     if (method === "GET" && path === "/api/v1/customer/me") {
@@ -345,7 +355,7 @@ export async function handleApi(req: Request): Promise<Response> {
         return ok({ customer: null }, requestId);
       }
       try {
-        const resolved = await C.resolveCustomerSession(pool, raw);
+        const resolved = await C.resolveCustomerSession(pool, raw, parseCookies(req)[ENCS_COOKIE]);
         const res = ok(C.me(resolved.customer), requestId);
         // Re-issue on the session handshake so a returning customer (cookie already set, module state
         // empty) still receives a usable CSRF token without having to log in again.
@@ -355,6 +365,7 @@ export async function handleApi(req: Request): Promise<Response> {
         if (err instanceof ApiError && err.status === 401) {
           const res = ok({ customer: null }, requestId);
           res.headers.append("Set-Cookie", clearCookie(CUSTOMER_COOKIE));
+          res.headers.append("Set-Cookie", clearCookie(ENCS_COOKIE));
           return res;
         }
         throw err;
@@ -362,7 +373,7 @@ export async function handleApi(req: Request): Promise<Response> {
     }
     if (method === "PATCH" && path === "/api/v1/customer/me") {
       const raw = rawFrom(parseCookies(req), CUSTOMER_COOKIE);
-      const resolved = await C.resolveCustomerSession(pool, raw);
+      const resolved = await C.resolveCustomerSession(pool, raw, parseCookies(req)[ENCS_COOKIE]);
       if (raw) needCsrf(req, raw);
       const body = await readJson<{
         username?: unknown;
@@ -376,7 +387,7 @@ export async function handleApi(req: Request): Promise<Response> {
     // ---- CUSTOMER ADDRESSES ----
     if (path === "/api/v1/customer/addresses") {
       const raw = rawFrom(parseCookies(req), CUSTOMER_COOKIE);
-      const resolved = await C.resolveCustomerSession(pool, raw);
+      const resolved = await C.resolveCustomerSession(pool, raw, parseCookies(req)[ENCS_COOKIE]);
       if (method === "GET") {
         return ok(await C.listAddresses(pool, resolved), requestId);
       }
@@ -397,7 +408,7 @@ export async function handleApi(req: Request): Promise<Response> {
     const addrMatch = /^\/api\/v1\/customer\/addresses\/([1-9][0-9]*)$/.exec(path);
     if (addrMatch) {
       const raw = rawFrom(parseCookies(req), CUSTOMER_COOKIE);
-      const resolved = await C.resolveCustomerSession(pool, raw);
+      const resolved = await C.resolveCustomerSession(pool, raw, parseCookies(req)[ENCS_COOKIE]);
       const addrId = Number(addrMatch[1]);
       if (method === "PUT" || method === "PATCH") {
         if (raw) needCsrf(req, raw);

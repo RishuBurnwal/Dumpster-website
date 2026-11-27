@@ -4,8 +4,8 @@ import { CircleHelp, Hammer, Mail, MapPin, Menu, Phone, Truck, X } from "lucide-
 import { ServiceGlyph } from "@/components/site/ref-icons";
 import { StateShapeIcon } from "@/components/site/state-shape-icon";
 import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { BrandLogo } from "@/components/site/primitives";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { DesktopNavMenus } from "@/components/site/site-nav";
 import {
   DIRECTORY_STATES,
@@ -15,6 +15,7 @@ import {
   SUPPORT_PHONE_LABEL,
   SUPPORT_PHONE_TEL,
 } from "@/lib/site-data";
+import { rememberSearch } from "@/lib/zip-memory";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -64,22 +65,6 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-4">
             <nav aria-label="Main navigation" className="hidden items-center gap-7 overflow-visible xl:flex">
               <DesktopNavMenus />
-              <Link
-                to="/faqs"
-                className="inline-flex items-center gap-1.5 text-sm font-bold transition-colors duration-200 hover:text-primary"
-                activeProps={{ className: "text-primary" }}
-              >
-                <CircleHelp className="h-4 w-4 text-primary" aria-hidden="true" />
-                FAQ
-              </Link>
-              <Link
-                to="/contact"
-                className="inline-flex items-center gap-1.5 text-sm font-bold transition-colors duration-200 hover:text-primary"
-                activeProps={{ className: "text-primary" }}
-              >
-                <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-                Contact
-              </Link>
               <Button asChild className="h-10">
                 <Link to="/quote" search={{ company: "" }}>
                   Get a Quote
@@ -136,7 +121,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
               <div className="flex-1 overflow-y-auto px-4 py-2">
                 <Accordion type="single" collapsible>
                   <AccordionItem value="sizes">
-                    <AccordionTrigger className="min-h-11 text-base font-bold">
+                    <AccordionTrigger className="min-h-11 text-lg font-bold">
                       <span className="inline-flex items-center gap-2">
                         <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
                         Sizes
@@ -156,7 +141,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                     </AccordionContent>
                   </AccordionItem>
                   <AccordionItem value="services">
-                    <AccordionTrigger className="min-h-11 text-base font-bold">
+                    <AccordionTrigger className="min-h-11 text-lg font-bold">
                       <span className="inline-flex items-center gap-2">
                         <Hammer className="h-4 w-4 text-primary" aria-hidden="true" />
                         Services
@@ -178,7 +163,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                     </AccordionContent>
                   </AccordionItem>
                   <AccordionItem value="locations">
-                    <AccordionTrigger className="min-h-11 text-base font-bold">
+                    <AccordionTrigger className="min-h-11 text-lg font-bold">
                       <span className="inline-flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
                         Locations
@@ -190,7 +175,10 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                           <li key={state.slug}>
                             <a
                               href={`/dumpster-rental/${state.slug}`}
-                              onClick={() => setOpen(false)}
+                              onClick={() => {
+                                rememberSearch(state.name);
+                                setOpen(false);
+                              }}
                               className="flex min-h-11 items-center gap-2 px-1"
                             >
                               <StateShapeIcon code={state.code} className="h-5 w-5 shrink-0 text-primary" />
@@ -205,11 +193,19 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
-                <Link to="/faqs" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-2 font-bold">
+                <Link
+                  to="/faqs"
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-11 items-center gap-2 border-b text-lg font-bold"
+                >
                   <CircleHelp className="h-4 w-4 text-primary" aria-hidden="true" />
                   FAQ
                 </Link>
-                <Link to="/contact" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-2 font-bold">
+                <Link
+                  to="/contact"
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-11 items-center gap-2 border-b text-lg font-bold"
+                >
                   <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
                   Contact
                 </Link>
@@ -252,8 +248,8 @@ function Footer() {
     <footer className="bg-footer text-footer-foreground">
       <div className="site-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2 lg:col-span-1">
-          <Link to="/" className="inline-block rounded-md bg-card px-3 py-2">
-            <BrandLogo className="h-[3.5rem] w-auto" />
+          <Link to="/" className="inline-block">
+            <BrandLogo className="h-[3.5rem] w-auto [filter:brightness(0)_invert(1)_sepia(.2)]" />
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-6 text-footer-foreground/70">
             A request and referral service for dumpster quotes from listed local providers.
@@ -282,7 +278,11 @@ function Footer() {
           <ul className="mt-4 space-y-3">
             {MAJOR_CITIES.map((city) => (
               <li key={city.href}>
-                <a href={city.href} className="text-sm text-footer-foreground/70 hover:text-footer-foreground">
+                <a
+                  href={city.href}
+                  className="text-sm text-footer-foreground/70 hover:text-footer-foreground"
+                  onClick={() => rememberSearch(city.label)}
+                >
                   {city.label}
                 </a>
               </li>
@@ -303,7 +303,11 @@ function Footer() {
         <ul className="footer-areas__grid">
           {states.map((state) => (
             <li key={state.slug}>
-              <a href={`/dumpster-rental/${state.slug}`} className="footer-area">
+              <a
+                href={`/dumpster-rental/${state.slug}`}
+                className="footer-area"
+                onClick={() => rememberSearch(state.name)}
+              >
                 <span className="footer-area__name">{state.name}</span>
                 <span className="footer-area__count">
                   {state.cityCount.toLocaleString()}

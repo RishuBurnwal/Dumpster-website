@@ -48,6 +48,10 @@ graphify-update.log
 *.xlsx
 *.pdf
 
+# Local drafts / editor state
+/.cursor/
+/New/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -6,11 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MAX_SUGGESTIONS, SearchSuggestions } from "@/components/site/search-suggestions";
 import { LocationFilters } from "@/components/site/location-filters";
-import { resolvePlace, usePlaceSuggestions, type PlaceSuggestion } from "@/lib/directory";
+import {
+  resolveCommittedPlace,
+  suggestionText,
+  usePlaceSuggestions,
+  type PlaceSuggestion,
+} from "@/lib/directory";
 import { hrefPartsForPlace, type FilterChip } from "@/lib/place-path";
 import { looksLikeZip } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
-import { rememberZip } from "@/lib/zip-memory";
+import { readRememberedSearch, readRememberedZip, rememberSearch, rememberZip } from "@/lib/zip-memory";
 
 export function goToPlace(
   navigate: ReturnType<typeof useNavigate>,
@@ -56,8 +61,14 @@ export function DirectorySearchBar({
   const zipReady = /^\d{5}$/.test(text.trim());
 
   useEffect(() => {
-    setText(initialText);
-    setTickSettled(/^\d{5}$/.test(initialText.trim()));
+    const apply = () => {
+      const next = readRememberedSearch() || initialText || readRememberedZip();
+      setText(next);
+      setTickSettled(/^\d{5}$/.test(next.trim()));
+    };
+    apply();
+    window.addEventListener("yardrelay-search", apply);
+    return () => window.removeEventListener("yardrelay-search", apply);
   }, [initialText]);
 
   useEffect(() => {
@@ -82,11 +93,32 @@ export function DirectorySearchBar({
   }, []);
 
   const commitPlace = (place: PlaceSuggestion) => {
+    const chosen = suggestionText(place);
+    setText(chosen);
     setOpen(false);
     setActive(-1);
     setError("");
-    if (place.zip) rememberZip(place.zip);
+    rememberSearch(chosen);
+    if (/^\d{5}$/.test(place.zip)) rememberZip(place.zip);
     goToPlace(navigate, place);
+  };
+
+  const commitZip = async (zip: string) => {
+    rememberSearch(zip);
+    rememberZip(zip);
+    setText(zip);
+    setOpen(false);
+    setActive(-1);
+    setError("");
+    setBusy(true);
+    try {
+      const place =
+        places.find((p) => p.kind === "zip" && p.zip === zip) ?? (await resolveCommittedPlace(zip));
+      if (place) goToPlace(navigate, place);
+      else onUnresolved?.(zip);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const commitTerm = async (raw: string) => {
@@ -96,7 +128,15 @@ export function DirectorySearchBar({
       return;
     }
     if (!v) return;
-    if (/^\d{5}$/.test(v)) rememberZip(v);
+    if (/^\d{5}$/.test(v)) {
+      await commitZip(v);
+      return;
+    }
+    const shown = places.find((p) => suggestionText(p) === v || p.label === v);
+    if (shown) {
+      commitPlace(shown);
+      return;
+    }
     setBusy(true);
     try {
       const highlighted = active >= 0 ? places[active] : undefined;
@@ -104,11 +144,12 @@ export function DirectorySearchBar({
         commitPlace(highlighted);
         return;
       }
-      const place = await resolvePlace(v);
+      const place = await resolveCommittedPlace(v);
       if (place) {
         commitPlace(place);
         return;
       }
+      rememberSearch(v);
       onUnresolved?.(v);
       setOpen(false);
     } finally {
@@ -138,7 +179,7 @@ export function DirectorySearchBar({
       setActive((i) => Math.max(i - 1, -1));
       return;
     }
-    if (e.key === "Enter" && active >= 0) {
+    if (e.key === "Enter" && active >= 0 && !/^\d{5}$/.test(text.trim())) {
       e.preventDefault();
       const picked = places[active];
       if (picked) commitPlace(picked);
